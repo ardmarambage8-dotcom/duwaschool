@@ -26,7 +26,7 @@ jobs:
         run: |
           flutter create --org com.aruna duwaschool
           mkdir -p duwaschool/assets
-          cp icon.png duwaschool/assets/icon.png
+          cp icone.png.jpg duwaschool/assets/icon.png
           cp pubspec.yaml duwaschool/pubspec.yaml
           cp main.dart duwaschool/lib/main.dart
           cp google-services.json duwaschool/android/app/google-services.json
