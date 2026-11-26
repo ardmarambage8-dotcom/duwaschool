@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1060166887149",
+    "project_id": "duwaschoolapp",
+    "storage_bucket": "duwaschoolapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1060166887149:android:539ddb3ea4b30fe5764ee4",
+        "android_client_info": {
+          "package_name": "com.aruna.duwaschool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBMw5FSH3cc8ZMynoBQX45bqG3-7CQ0mQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
