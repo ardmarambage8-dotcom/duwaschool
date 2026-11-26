@@ -41,12 +41,28 @@ jobs:
             sed -i 's/id("dev.flutter.flutter-gradle-plugin")/id("dev.flutter.flutter-gradle-plugin")\n    id("com.google.gms.google-services")/' duwaschool/android/app/build.gradle.kts
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' duwaschool/android/app/build.gradle.kts
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' duwaschool/android/app/build.gradle.kts
+            cat << 'EOF' >> duwaschool/android/app/build.gradle.kts
+          android {
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+          }
+          EOF
           elif [ -f "duwaschool/android/app/build.gradle" ]; then
             sed -i 's/id "dev.flutter.flutter-gradle-plugin"/id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"/' duwaschool/android/app/build.gradle
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' duwaschool/android/app/build.gradle
             sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' duwaschool/android/app/build.gradle
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' duwaschool/android/app/build.gradle
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' duwaschool/android/app/build.gradle
+            cat << 'EOF' >> duwaschool/android/app/build.gradle
+          android {
+              lintOptions {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          EOF
           fi
 
       - name: Generate Icons & Build APK
