@@ -90,6 +90,18 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'පණිවිඩ හුවමාරුව (Chat)',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChatPage()),
+              );
+            },
+          ),
+        ],
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
@@ -202,6 +214,219 @@ class _HomePageState extends State<HomePage> {
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('පාඩමක් දාන්න'),
+      ),
+    );
+  }
+}
+
+class ChatPage extends StatefulWidget {
+  const ChatPage({super.key});
+
+  @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  final TextEditingController _msgController = TextEditingController();
+  String _selectedSender = 'දුව'; // Default ලෙස දුව තෝරා ඇත
+
+  Future<void> _sendMessage() async {
+    String text = _msgController.text.trim();
+    if (text.isEmpty) return;
+
+    _msgController.clear();
+    String timeStr = DateFormat('hh:mm a').format(DateTime.now());
+
+    await FirebaseFirestore.instance.collection('chats').add({
+      'sender': _selectedSender,
+      'text': text,
+      'time': timeStr,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  void _confirmDelete(String docId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('පණිවිඩය මකන්නද?'),
+        content: const Text('මෙම පණිවිඩය සදහටම මැකී යනු ඇත.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('නැත'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () async {
+              Navigator.pop(context);
+              await FirebaseFirestore.instance.collection('chats').doc(docId).delete();
+            },
+            child: const Text('මකන්න'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('අම්මා සහ දුව Chat 💬'),
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+      ),
+      body: Column(
+        children: [
+          // අම්මා / දුව තෝරන තීරුව
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            color: Colors.indigo.shade50,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('මම: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: const Text('දුව 👧'),
+                  selected: _selectedSender == 'දුව',
+                  selectedColor: Colors.indigo.shade200,
+                  onSelected: (val) {
+                    if (val) setState(() => _selectedSender = 'දුව');
+                  },
+                ),
+                const SizedBox(width: 12),
+                ChoiceChip(
+                  label: const Text('අම්මා 👩'),
+                  selected: _selectedSender == 'අම්මා',
+                  selectedColor: Colors.pink.shade200,
+                  onSelected: (val) {
+                    if (val) setState(() => _selectedSender = 'අම්මා');
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          // Chat Messages පෙන්වන කොටස
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('chats')
+                  .orderBy('createdAt', descending: true)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(child: Text('පණිවිඩ ලබාගැනීමේ දෝෂයක්!'));
+                }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final docs = snapshot.data!.docs;
+
+                if (docs.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'තවම පණිවිඩ කිසිවක් නැත.\nපහළින් පණිවිඩයක් යවන්න!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey, fontSize: 16),
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final doc = docs[index];
+                    final data = doc.data() as Map<String, dynamic>;
+                    final sender = data['sender'] ?? 'දුව';
+                    final text = data['text'] ?? '';
+                    final time = data['time'] ?? '';
+                    final isMe = sender == _selectedSender;
+
+                    return GestureDetector(
+                      onLongPress: () => _confirmDelete(doc.id),
+                      child: Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+                          decoration: BoxDecoration(
+                            color: isMe
+                                ? (sender == 'අම්මා' ? Colors.pink.shade100 : Colors.indigo.shade100)
+                                : Colors.grey.shade200,
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(14),
+                              topRight: const Radius.circular(14),
+                              bottomLeft: Radius.circular(isMe ? 14 : 0),
+                              bottomRight: Radius.circular(isMe ? 0 : 14),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                sender == 'අම්මා' ? 'අම්මා 👩' : 'දුව 👧',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: sender == 'අම්මා' ? Colors.pink.shade800 : Colors.indigo.shade800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(text, style: const TextStyle(fontSize: 16)),
+                              const SizedBox(height: 4),
+                              Text(time, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+
+          // පණිවිඩ ලියන කොටස
+          SafeArea(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [BoxShadow(color: Colors.grey.shade300, blurRadius: 4)],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _msgController,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: '$_selectedSender ලෙස පණිවිඩයක් ලියන්න...',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  CircleAvatar(
+                    backgroundColor: Colors.indigo,
+                    child: IconButton(
+                      icon: const Icon(Icons.send, color: Colors.white),
+                      onPressed: _sendMessage,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
