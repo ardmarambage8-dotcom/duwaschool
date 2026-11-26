@@ -1,10 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:intl/intl.dart';
 
@@ -279,7 +278,6 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
-          // අම්මා / දුව තෝරන තීරුව
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             color: Colors.indigo.shade50,
@@ -308,8 +306,6 @@ class _ChatPageState extends State<ChatPage> {
               ],
             ),
           ),
-
-          // Chat Messages පෙන්වන කොටස
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
@@ -392,8 +388,6 @@ class _ChatPageState extends State<ChatPage> {
               },
             ),
           ),
-
-          // පණිවිඩ ලියන කොටස
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -442,20 +436,20 @@ class UploadWorkPage extends StatefulWidget {
 class _UploadWorkPageState extends State<UploadWorkPage> {
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
-  File? _selectedPdf;
+  Uint8List? _pdfBytes;
   String _pdfName = '';
   bool _isUploading = false;
 
   Future<void> _pickPdf() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
+    const XTypeGroup pdfGroup = XTypeGroup(
+      label: 'PDFs',
+      extensions: <String>['pdf'],
     );
+    final XFile? file = await openFile(acceptedTypeGroups: <XTypeGroup>[pdfGroup]);
 
-    if (result != null && result.files.single.path != null) {
-      File file = File(result.files.single.path!);
-      int sizeInBytes = await file.length();
-      if (sizeInBytes > 720 * 1024) {
+    if (file != null) {
+      Uint8List bytes = await file.readAsBytes();
+      if (bytes.length > 720 * 1024) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('PDF එක 700KB ට වඩා වැඩියි! කරුණාකර කුඩා PDF එකක් තෝරන්න.')),
@@ -465,8 +459,8 @@ class _UploadWorkPageState extends State<UploadWorkPage> {
       }
 
       setState(() {
-        _selectedPdf = file;
-        _pdfName = result.files.single.name;
+        _pdfBytes = bytes;
+        _pdfName = file.name;
       });
     }
   }
@@ -479,7 +473,7 @@ class _UploadWorkPageState extends State<UploadWorkPage> {
       return;
     }
 
-    if (_noteController.text.trim().isEmpty && _selectedPdf == null) {
+    if (_noteController.text.trim().isEmpty && _pdfBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('කරුණාකර පණිවිඩයක් ලියන්න හෝ PDF එකක් තෝරන්න')),
       );
@@ -491,9 +485,8 @@ class _UploadWorkPageState extends State<UploadWorkPage> {
     try {
       String pdfBase64 = '';
 
-      if (_selectedPdf != null) {
-        List<int> pdfBytes = await _selectedPdf!.readAsBytes();
-        pdfBase64 = base64Encode(pdfBytes);
+      if (_pdfBytes != null) {
+        pdfBase64 = base64Encode(_pdfBytes!);
       }
 
       String formattedDate = DateFormat('yyyy-MM-dd  hh:mm a').format(DateTime.now());
