@@ -229,14 +229,14 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _msgController = TextEditingController();
   String _selectedSender = 'ගගනි'; // Default ලෙස ගගනි තෝරා ඇත
 
-  final List> _members = [
+  final List _members = [
     {'name': 'තාත්තා', 'icon': '👨', 'bgColor': Colors.blue.shade100, 'textColor': Colors.blue.shade900},
     {'name': 'අම්මා', 'icon': '👩', 'bgColor': Colors.pink.shade100, 'textColor': Colors.pink.shade900},
     {'name': 'ගගනි', 'icon': '👧', 'bgColor': Colors.purple.shade100, 'textColor': Colors.purple.shade900},
     {'name': 'තරු', 'icon': '🌟', 'bgColor': Colors.teal.shade100, 'textColor': Colors.teal.shade900},
   ];
 
-  Map<String, dynamic> _getMemberStyle(String senderName) {
+  Map _getMemberStyle(String senderName) {
     return _members.firstWhere(
       (m) => m['name'] == senderName,
       orElse: () => {'name': senderName, 'icon': '💬', 'bgColor': Colors.grey.shade200, 'textColor': Colors.black87},
@@ -464,9 +464,9 @@ class _UploadWorkPageState extends State<UploadWorkPage> {
   Future<void> _pickPdf() async {
     const XTypeGroup pdfGroup = XTypeGroup(
       label: 'PDFs',
-      extensions: <String>['pdf'],
+      extensions: ['pdf'],
     );
-    final XFile? file = await openFile(acceptedTypeGroups: <XTypeGroup>[pdfGroup]);
+    final XFile? file = await openFile(acceptedTypeGroups: [pdfGroup]);
 
     if (file != null) {
       Uint8List bytes = await file.readAsBytes();
