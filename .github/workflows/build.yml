@@ -25,6 +25,8 @@ jobs:
       - name: Create Flutter Project & Configure Firebase
         run: |
           flutter create --org com.aruna duwaschool
+          mkdir -p duwaschool/assets
+          cp icon.png duwaschool/assets/icon.png
           cp pubspec.yaml duwaschool/pubspec.yaml
           cp main.dart duwaschool/lib/main.dart
           cp google-services.json duwaschool/android/app/google-services.json
@@ -37,20 +39,21 @@ jobs:
 
           if [ -f "duwaschool/android/app/build.gradle.kts" ]; then
             sed -i 's/id("dev.flutter.flutter-gradle-plugin")/id("dev.flutter.flutter-gradle-plugin")\n    id("com.google.gms.google-services")/' duwaschool/android/app/build.gradle.kts
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/' duwaschool/android/app/build.gradle.kts
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' duwaschool/android/app/build.gradle.kts
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' duwaschool/android/app/build.gradle.kts
           elif [ -f "duwaschool/android/app/build.gradle" ]; then
             sed -i 's/id "dev.flutter.flutter-gradle-plugin"/id "dev.flutter.flutter-gradle-plugin"\n    id "com.google.gms.google-services"/' duwaschool/android/app/build.gradle
-            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/' duwaschool/android/app/build.gradle
-            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/' duwaschool/android/app/build.gradle
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' duwaschool/android/app/build.gradle
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' duwaschool/android/app/build.gradle
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' duwaschool/android/app/build.gradle
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' duwaschool/android/app/build.gradle
           fi
 
-      - name: Build APK
+      - name: Generate Icons & Build APK
         working-directory: duwaschool
         run: |
           flutter pub get
+          dart run flutter_launcher_icons
           flutter build apk --release
 
       - name: Upload APK
