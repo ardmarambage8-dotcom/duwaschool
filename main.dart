@@ -38,7 +38,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final String parentPin = "1234"; // බිරිඳගේ PIN අංකය
+  final String parentPin = "1234"; // දෙමාපියන්ගේ PIN අංකය
 
   void _checkPinAndOpenUpload() {
     TextEditingController pinController = TextEditingController();
@@ -92,7 +92,7 @@ class _HomePageState extends State<HomePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: 'පණිවිඩ හුවමාරුව (Chat)',
+            tooltip: 'පවුලේ Chat 💬',
             onPressed: () {
               Navigator.push(
                 context,
@@ -227,7 +227,21 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final TextEditingController _msgController = TextEditingController();
-  String _selectedSender = 'දුව'; // Default ලෙස දුව තෝරා ඇත
+  String _selectedSender = 'ගගනි'; // Default ලෙස ගගනි තෝරා ඇත
+
+  final List> _members = [
+    {'name': 'තාත්තා', 'icon': '👨', 'bgColor': Colors.blue.shade100, 'textColor': Colors.blue.shade900},
+    {'name': 'අම්මා', 'icon': '👩', 'bgColor': Colors.pink.shade100, 'textColor': Colors.pink.shade900},
+    {'name': 'ගගනි', 'icon': '👧', 'bgColor': Colors.purple.shade100, 'textColor': Colors.purple.shade900},
+    {'name': 'තරු', 'icon': '🌟', 'bgColor': Colors.teal.shade100, 'textColor': Colors.teal.shade900},
+  ];
+
+  Map<String, dynamic> _getMemberStyle(String senderName) {
+    return _members.firstWhere(
+      (m) => m['name'] == senderName,
+      orElse: () => {'name': senderName, 'icon': '💬', 'bgColor': Colors.grey.shade200, 'textColor': Colors.black87},
+    );
+  }
 
   Future<void> _sendMessage() async {
     String text = _msgController.text.trim();
@@ -272,40 +286,46 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('අම්මා සහ දුව Chat 💬'),
+        title: const Text('පවුලේ Chat 💬'),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
       ),
       body: Column(
         children: [
+          // 4 දෙනාගෙන් කෙනෙක් තෝරන තීරුව
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
             color: Colors.indigo.shade50,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('මම: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('දුව 👧'),
-                  selected: _selectedSender == 'දුව',
-                  selectedColor: Colors.indigo.shade200,
-                  onSelected: (val) {
-                    if (val) setState(() => _selectedSender = 'දුව');
-                  },
-                ),
-                const SizedBox(width: 12),
-                ChoiceChip(
-                  label: const Text('අම්මා 👩'),
-                  selected: _selectedSender == 'අම්මා',
-                  selectedColor: Colors.pink.shade200,
-                  onSelected: (val) {
-                    if (val) setState(() => _selectedSender = 'අම්මා');
-                  },
-                ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('මම: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  const SizedBox(width: 4),
+                  ..._members.map((member) {
+                    final name = member['name'] as String;
+                    final icon = member['icon'] as String;
+                    final bgColor = member['bgColor'] as Color;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text('$name $icon', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        selected: _selectedSender == name,
+                        selectedColor: bgColor,
+                        onSelected: (val) {
+                          if (val) setState(() => _selectedSender = name);
+                        },
+                      ),
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
+
+          // Chat Messages පෙන්වන කොටස
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
@@ -339,10 +359,11 @@ class _ChatPageState extends State<ChatPage> {
                   itemBuilder: (context, index) {
                     final doc = docs[index];
                     final data = doc.data() as Map<String, dynamic>;
-                    final sender = data['sender'] ?? 'දුව';
+                    final sender = data['sender'] ?? 'ගගනි';
                     final text = data['text'] ?? '';
                     final time = data['time'] ?? '';
                     final isMe = sender == _selectedSender;
+                    final style = _getMemberStyle(sender);
 
                     return GestureDetector(
                       onLongPress: () => _confirmDelete(doc.id),
@@ -353,9 +374,7 @@ class _ChatPageState extends State<ChatPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
-                            color: isMe
-                                ? (sender == 'අම්මා' ? Colors.pink.shade100 : Colors.indigo.shade100)
-                                : Colors.grey.shade200,
+                            color: style['bgColor'] as Color,
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(14),
                               topRight: const Radius.circular(14),
@@ -367,11 +386,11 @@ class _ChatPageState extends State<ChatPage> {
                             crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                             children: [
                               Text(
-                                sender == 'අම්මා' ? 'අම්මා 👩' : 'දුව 👧',
+                                '${style['name']} ${style['icon']}',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: sender == 'අම්මා' ? Colors.pink.shade800 : Colors.indigo.shade800,
+                                  color: style['textColor'] as Color,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -388,6 +407,8 @@ class _ChatPageState extends State<ChatPage> {
               },
             ),
           ),
+
+          // පණිවිඩ ලියන කොටස
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
