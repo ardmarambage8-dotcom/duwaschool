@@ -49,6 +49,32 @@ jobs:
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' duwaschool/android/app/build.gradle
           fi
 
+          if [ -f "duwaschool/android/build.gradle.kts" ]; then
+            cat << 'EOF' >> duwaschool/android/build.gradle.kts
+          subprojects {
+              afterEvaluate {
+                  if (plugins.hasPlugin("com.android.library") || plugins.hasPlugin("com.android.application")) {
+                      extensions.configure<com.android.build.gradle.BaseExtension> {
+                          compileSdkVersion(36)
+                      }
+                  }
+              }
+          }
+          EOF
+          elif [ -f "duwaschool/android/build.gradle" ]; then
+            cat << 'EOF' >> duwaschool/android/build.gradle
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty('android')) {
+                      android {
+                          compileSdkVersion 36
+                      }
+                  }
+              }
+          }
+          EOF
+          fi
+
       - name: Generate Icons & Build APK
         working-directory: duwaschool
         run: |
